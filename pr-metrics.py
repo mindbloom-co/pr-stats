@@ -107,6 +107,7 @@ BOTS = {
     "coderabbitai",
     "chatgpt-codex-connector",
     "blacksmith-sh",
+    "cursor",  # Cursor Bugbot (GitHub App cursor[bot]; GraphQL returns the bare login)
 }
 
 # Human accounts to exclude from current team KPI reporting
