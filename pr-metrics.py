@@ -74,6 +74,8 @@ REPOS = [
     "mindbloomDbt",
     "mindbloom-data",
     "mindbloom-data-mcp",
+    "mindbloom-canvas",
+    "drchrono-chrome-extension",
 ]
 # Effective-start date per repo (YYYY-MM-DD). A repo listed here is not queried and not counted
 # for any PR merged (or opened) before its date. Repos not listed count from the start.
@@ -81,8 +83,10 @@ REPO_EFFECTIVE_START = {
     "mindbloomDbt": "2026-10-01",       # Q4'26
     "mindbloom-data": "2026-10-01",     # Q4'26
     "mindbloom-data-mcp": "2026-10-01", # Q4'26
+    "mindbloom-canvas": "2026-10-01",            # Q4'26
+    "drchrono-chrome-extension": "2026-10-01",   # Q4'26
 }
-REPOS_NOTE = "mindbloomDbt, mindbloom-data and mindbloom-data-mcp included from Q4'26 (2026-10-01); earlier quarters unchanged."
+REPOS_NOTE = "mindbloomDbt, mindbloom-data and mindbloom-data-mcp included from Q4'26 (2026-10-01); mindbloom-canvas and drchrono-chrome-extension added effective 2026-10-01 (Q4'26); earlier quarters unchanged."
 CYCLE_DAYS = 14
 
 # Goals as set at the time; the PR KPI started 2026-04-17, so Q1 has none.
