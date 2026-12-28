@@ -593,14 +593,6 @@ def median_ttm(prs: list[dict]) -> float | None:
 # Separate from the PRs/engineer and time-to-merge KPIs: bots, Dependabot and Devin
 # PRs count here; only EXCLUDED_USERS are left out.
 
-AUTONOMOUS_AUTHOR_GROUPS = ("linuxlewis", "dependabot", "other")
-
-
-def autonomous_author_group(author: str) -> str:
-    base = base_login(author)
-    return base if base in AUTONOMOUS_AUTHOR_GROUPS[:-1] else "other"
-
-
 def counts_for_autonomous(pr: dict) -> bool:
     return base_login(pr["author"]) not in EXCLUDED_USERS
 
@@ -642,11 +634,17 @@ def autonomous_window_stats(prs: list[dict], start: datetime, end: datetime) -> 
     window = [pr for pr in prs if counts_for_autonomous(pr) and in_cycle(pr["merged_at"], start, end)]
     repos = [r for r in REPOS if repo_active(r, end)] + sorted({pr.get("repo") for pr in window} - set(REPOS) - {None})
     by_repo = {r: {"labeled": 0, "total": 0} for r in repos}
-    by_author = {g: {"labeled": 0, "total": 0, "unlabeled_unapproved": 0} for g in AUTONOMOUS_AUTHOR_GROUPS}
+    by_author: dict[str, dict] = {}
     labeled_unapproved, unlabeled_unapproved, approvals_unknown = [], [], []
     for pr in window:
         labeled = is_autonomous(pr)
-        group = by_author[autonomous_author_group(pr["author"])]
+        author = base_login(pr["author"])
+        group = by_author.setdefault(author, {
+            "labeled": 0, "total": 0, "unlabeled_unapproved": 0,
+            "is_bot": author in BOTS or author in NON_HUMAN_REVIEWERS,
+        })
+        if pr["author"].endswith("[bot]"):
+            group["is_bot"] = True
         repo = by_repo.setdefault(pr.get("repo"), {"labeled": 0, "total": 0})
         for bucket in (group, repo):
             bucket["total"] += 1
@@ -659,6 +657,7 @@ def autonomous_window_stats(prs: list[dict], start: datetime, end: datetime) -> 
         elif not approved:
             unlabeled_unapproved.append(pr)
             group["unlabeled_unapproved"] += 1
+    by_author = dict(sorted(by_author.items(), key=lambda item: (-item[1]["total"], item[0].lower(), item[0])))
     labeled_count = sum(1 for pr in window if is_autonomous(pr))
     return {
         "start": fmt_date(start),
@@ -2114,8 +2113,9 @@ new Chart(document.getElementById('paceChart'), {{
         repo_rows += share_row("All repos", since)
         author_rows = ""
         for group, g in since["by_author"].items():
+            display_name = html_escape(group) + (" (bot)" if g["is_bot"] else "")
             author_rows += f"""      <tr>
-        <td>{group}</td>
+        <td>{display_name}</td>
         <td class="num">{g["labeled"]}</td>
         <td class="num">{g["total"]}</td>
         <td class="num"><strong>{fmt_share(g | {"share": g["labeled"] / g["total"] if g["total"] else None})}</strong></td>
@@ -2174,6 +2174,7 @@ new Chart(document.getElementById('paceChart'), {{
     </div>
   </div>
   <p class="footnote"><strong>Definition:</strong> autonomous share = merged PRs labeled <code>{AUTONOMOUS_LABEL}</code> ÷ all merged PRs in the configured repos ({", ".join(REPOS)}) in the same window. Unlike the PRs/engineer and time-to-merge KPIs, Dependabot, other bot and Devin PRs count in both numerator and denominator; {excluded_users} is excluded. Dates are UTC merge dates. The label is read when the report is generated. Cycles are the dashboard's 2-week cycles, starting at the tracking date.</p>
+  <p class="footnote"><strong>By author:</strong> one row per author login since {autonomous["tracking_start"]}, sorted by total merged PRs (highest first). Bots, including Dependabot and Devin, have their own rows marked (bot). Devin PRs are listed under Devin, not the approving engineer. Share = that author's labeled PRs ÷ that author's merged PRs. All authors is the sum of the rows.</p>
   <p class="footnote"><strong>Cross-check:</strong> (a) = labeled PRs merged with no human APPROVED review (of {since["labeled"]} labeled); (b) = unlabeled PRs merged with no human APPROVED review, a sign of possible under-labeling (for example queued PRs). Bots, Devin and the merge queue app are not human reviewers. Only approvals submitted before the merge count.{unknown_note}{f" (a): {labeled_unapproved_refs}." if labeled_unapproved_refs else ""}{f" Q4 to date also counts merges from {quarter['start']}, before the label existed, as unlabeled." if quarter else ""}</p>
 </div>
 """

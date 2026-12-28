@@ -121,7 +121,10 @@ autonomous share = merged PRs labeled autonomous-merge
   mindbloom-canvas and drchrono-chrome-extension.
 - The report shows the share since the tracking start, the quarter to date, the share
   per reporting cycle (2-week cycles, the first one starting at the tracking date), a
-  per-repo table and a per-author table (`linuxlewis`, `dependabot`, other).
+  per-repo table and a per-author table with one row per author login, sorted by total
+  merged PRs (highest first). Bots, including Dependabot and Devin, have their own rows
+  marked `(bot)`; Devin PRs are listed under Devin, not the approving engineer. The
+  All authors row is the sum of the individual rows.
   Quarter to date counts merges before the tracking start as unlabeled, because the
   label did not exist yet.
 - **Cross-check** (human approval = an `APPROVED` review submitted before the merge by
